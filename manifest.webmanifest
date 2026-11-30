@@ -1,0 +1,24 @@
+{
+ "name": "Cheat Card Game",
+ "short_name": "Cheat",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#b4e2ff",
+ "theme_color": "#8fd3ff",
+ "description": "Play the Cheat card game (Bluff / BS): 1–4 players, 1 or 2 decks.",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  },
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "maskable"
+  }
+ ]
+}
