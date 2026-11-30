@@ -98,7 +98,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 
 @keyframes rise{to{transform:translateY(-120vh) rotate(360deg)}}
 
 /* layout */
-.game{position:relative;z-index:1;height:100svh;min-height:580px;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+.game{position:relative;z-index:1;height:100svh;min-height:580px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+.arena,.tray,.top{min-width:0}
+.chips{min-width:0;max-width:100%}
 .top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:8px}
 .brand{display:flex;align-items:center;gap:10px;margin:0;font:700 22px Fredoka,sans-serif;color:var(--brandC,#fff);text-shadow:0 2px 0 var(--brandSh),0 3px 0 var(--brandSh),0 6px 10px #1d255044}
 .logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-size:22px;text-shadow:none;
@@ -470,6 +472,22 @@ footer{position:relative;z-index:1;text-align:center;color:#1d2550aa;font-size:1
   .seat:not(.bottom) .bubble::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:#fff}
   .tablewrap{inset:46px 3% 34px}.table{height:96%}
   .tring{inset:-5px;width:calc(100% + 10px);height:calc(100% + 10px)}
+}
+@media (max-width:360px){
+  .top{padding:6px 8px}
+  .brand{font-size:15px;gap:6px}.logo{width:28px;height:28px;font-size:15px}
+  .tbtns{gap:5px}.ib{height:34px;min-width:34px;padding:0 8px;font-size:13px}
+  .seat{padding:2px 7px 2px 2px}
+  .seat .avatar{width:28px;height:28px}
+  .meta{padding-left:5px}.meta b{font-size:11.5px;max-width:52px}.meta span{font-size:10px}
+}
+@media (max-height:700px) and (orientation:portrait){
+  :root{--cw:clamp(42px,12vw,50px)}
+  .chip{height:28px}.chips{margin-bottom:3px}
+  .btn{height:42px}.actions{margin-top:6px}
+  .statusrow{margin:0 0 3px}.status{font-size:14px}
+  .tablewrap{inset:46px 1% 38px}
+  .hand{padding-top:14px}
 }
 @media (prefers-reduced-motion:reduce){.sky{display:none}*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
@@ -897,7 +915,7 @@ async function apply(pi,act,id){
       const pe=$('#pile');pe.classList.add('burn');swish(.05);
       toast(`Everyone passed. Pile cleared! ${G.players[lp].name} ${G.players[lp].name==='You'?'start':'starts'} a new round.`);
       await sleep(800*SP());pe.classList.remove('burn');
-      log(`Pile cleared (${G.pile.length} cards).`);
+      log(`Pile cleared (${G.pile.length} card${G.pile.length===1?'':'s'}).`);
       newRound(lp);renderCenter(true);
       return;
     }
@@ -956,23 +974,23 @@ async function doCall(pi,id){
   for(const f of rc.children){f.classList.add('on');swish(.04);await sleep(300*SP())}
   await sleep(500*SP());
   const loser=liar?lp.p:pi;const L=G.players[loser];
-  const pileN=G.pile.length;
+  const pileN=G.pile.length;const cw=pileN===1?'card':'cards';
   if(pi===G.hu){if(liar)G.tr.caught++;else G.tr.wrong++}
   if(loser===G.hu)G.tr.maxPick=Math.max(G.tr.maxPick,pileN);
-  vd.innerHTML=liar?`Caught! ${liarP.name} lied.<small>${L.name} ${L.name==='You'?'take':'takes'} all ${pileN} cards.</small>`
-                   :`Honest! ${liarP.name} told the truth.<small>${L.name} ${L.name==='You'?'take':'takes'} all ${pileN} cards.</small>`;
+  vd.innerHTML=liar?`Caught! ${liarP.name} lied.<small>${L.name} ${L.name==='You'?'take':'takes'} ${pileN===1?'the':'all '+pileN} ${cw}.</small>`
+                   :`Honest! ${liarP.name} told the truth.<small>${L.name} ${L.name==='You'?'take':'takes'} ${pileN===1?'the':'all '+pileN} ${cw}.</small>`;
   vd.classList.add('show');(liar?sfx.caught:sfx.ok)();if(loser===G.hu)buzz(140);
   await sleep(1700*SP());
   ov.classList.remove('show');
   if(!G||G.id!==id)return;
   const was=liarP.name==='You'?'were':'was';
-  log(liar?`${liarP.name} ${was} bluffing and took ${pileN} cards.`:`${liarP.name} ${was} honest. ${caller.name} took ${pileN} cards.`);
+  log(liar?`${liarP.name} ${was} bluffing and took ${pileN} ${cw}.`:`${liarP.name} ${was} honest. ${caller.name} took ${pileN} ${cw}.`);
   mood(loser,'shock',1200);
   await fly($('#pile'),seatEl(loser),Math.min(pileN,12),{stagger:45,dur:440,spin:true});
   if(!G||G.id!==id)return;
   L.hand.push(...G.pile);sortHand(L.hand);
   if(G.viewer===loser)G.newIds=new Set(G.pile.map(c=>c.id));
-  if(!liar&&G.pendingWin===lp.p)return endGame(lp.p);
+  if(!liar&&G.pendingWin===lp.p){G.pile=[];G.pileVis=[];G.pilePlays=[];return endGame(lp.p)}
   if(liar&&G.pendingWin===lp.p)G.pendingWin=null;
   if(G.mode==='cheat'){clearPile();G.turn=pi}
   else newRound(liar?pi:lp.p);
@@ -1204,9 +1222,9 @@ function renderHand(){
   const R=G.mode==='cheat'?G.req:G.roundRank;
   let k=0;
   for(let r=0;r<rows;r++){
-    const row=hand.slice(r*per,(r+1)*per);const rowEl=document.createElement('div');rowEl.className='hrow';
+    const row=hand.slice(r*per,(r+1)*per);const rowEl=document.createElement('div');rowEl.className='hrow';if(r&&rows>2)rowEl.style.marginTop='calc(var(--ch) * -.62)';
     const step=row.length>1?Math.min(maxStep,(W-cw)/(row.length-1)):0;
-    const ang=Math.min(3,36/row.length);
+    const ang=rows>1?Math.min(1,12/row.length):Math.min(3,36/row.length);
     row.forEach((c,i)=>{
       const anim=deal||(fresh&&fresh.has(c.id));
       const e=el(c3dHTML(c,(G.sel.has(c.id)?'sel ':'')+(anim?'deal':'')));const off=i-(row.length-1)/2;
